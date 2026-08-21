@@ -1,0 +1,38 @@
+{
+  "name": "reachinbox-scheduler-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:api": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev:worker": "ts-node-dev --respawn --transpile-only src/worker-entry.ts",
+    "build": "tsc -p tsconfig.json",
+    "start:api": "node dist/server.js",
+    "start:worker": "node dist/worker-entry.js",
+    "prisma:generate": "prisma generate --schema=src/db/prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=src/db/prisma/schema.prisma",
+    "prisma:deploy": "prisma migrate deploy --schema=src/db/prisma/schema.prisma",
+    "prisma:studio": "prisma studio --schema=src/db/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.19.1",
+    "bullmq": "^5.12.12",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.4.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.14"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^20.14.15",
+    "@types/nodemailer": "^6.4.15",
+    "prisma": "^5.19.1",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.5.4"
+  }
+}

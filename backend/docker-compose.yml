@@ -1,0 +1,26 @@
+version: '3.9'
+services:
+  redis:
+    image: redis:7-alpine
+    # --appendonly yes turns on AOF persistence so delayed/queued BullMQ jobs
+    # survive a Redis restart, not just a Node.js server restart.
+    command: redis-server --appendonly yes
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: reachinbox
+      POSTGRES_PASSWORD: reachinbox
+      POSTGRES_DB: reachinbox
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  redis-data:
+  postgres-data:

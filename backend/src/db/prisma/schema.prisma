@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  googleId  String     @unique
+  email     String     @unique
+  name      String
+  avatar    String?
+  senders   Sender[]
+  campaigns Campaign[]
+  createdAt DateTime   @default(now())
+}
+
+model Sender {
+  id          String     @id @default(uuid())
+  name        String
+  email       String
+  smtpHost    String
+  smtpPort    Int
+  smtpUser    String
+  smtpPass    String
+  // Persistent per-sender rate limit. Null means "use the global
+  // MAX_EMAILS_PER_HOUR default". A campaign can still override this for a
+  // single send via Campaign.hourlyLimit, but this is the sender's standing
+  // setting (e.g. so a shared/high-reputation sender can be capped lower
+  // without having to remember to set it on every campaign).
+  hourlyLimit Int?
+  user        User       @relation(fields: [userId], references: [id])
+  userId      String
+  campaigns   Campaign[]
+  createdAt   DateTime   @default(now())
+}
+
+model Campaign {
+  id          String     @id @default(uuid())
+  subject     String
+  body        String     @db.Text
+  // Optional email attachments (images, txt, pdf, etc.), stored as a JSON
+  // array of { filename, contentType, size, dataBase64 }. Separate from the
+  // "leads" file, which only ever carries recipient email addresses.
+  attachments Json?
+  startTime   DateTime
+  // Minimum spacing (ms) requested for this campaign's emails.
+  delayMs     Int
+  // Max emails/hour for this campaign's sender (overrides global default).
+  hourlyLimit Int
+  user        User       @relation(fields: [userId], references: [id])
+  userId      String
+  sender      Sender     @relation(fields: [senderId], references: [id])
+  senderId    String
+  emailJobs   EmailJob[]
+  createdAt   DateTime   @default(now())
+
+  @@index([userId])
+}
+
+enum EmailStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+  RESCHEDULED
+}
+
+model EmailJob {
+  id             String      @id @default(uuid())
+  campaign       Campaign    @relation(fields: [campaignId], references: [id])
+  campaignId     String
+  recipientEmail String
+  subject        String
+  body           String      @db.Text
+  scheduledAt    DateTime
+  status         EmailStatus @default(SCHEDULED)
+  // The BullMQ job id that currently owns this row. Doubles as the
+  // idempotency key: BullMQ refuses to create a second job with the same id.
+  bullJobId      String?
+  attempts       Int         @default(0)
+  sentAt         DateTime?
+  error          String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([status])
+  @@index([campaignId])
+  @@index([scheduledAt])
+}
